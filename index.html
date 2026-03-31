@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Management System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css" rel="stylesheet">
+
+
+    <!-- Custom styles -->
+      <?!= include('styles'); ?>
+</head>
+<body>
+    <!-- Navigation bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top" id="mainNav">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#" onclick="navigateTo('home')">
+                <i class="fas fa-utensils me-2"></i>FoodExpress
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto" id="mainMenu">
+                    <!-- Menu will be populated based on user role -->
+                </ul>
+                <div class="d-flex align-items-center">
+                    <div id="cartIndicator" class="me-3 d-none">
+                        <a href="#" class="text-white position-relative" onclick="navigateTo('cart')">
+                            <i class="fas fa-shopping-cart fs-5"></i>
+                            <span id="cartCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                0
+                            </span>
+                        </a>
+                    </div>
+                    <div id="userInfo" class="text-white me-3 d-none">
+                        <i class="fas fa-user-circle me-1"></i>
+                        <span id="userName">Guest</span>
+                    </div>
+                    <button id="loginBtn" class="btn btn-outline-light btn-sm" onclick="navigateTo('login')">Login</button>
+                    <button id="logoutBtn" class="btn btn-outline-light btn-sm d-none" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main content container -->
+    <div class="container-fluid mt-5 pt-3">
+        <div id="content-container">
+            <!-- Page content will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">© 2023 FoodExpress Restaurant Management System</p>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Login</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="loginError"></div>
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Login</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmTitle">Confirm Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage">Are you sure you want to proceed?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmActionBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Toast -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999;">
+        <div id="alertToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <i id="toastIcon" class="fas fa-info-circle me-2"></i>
+                <strong class="me-auto" id="toastTitle">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Message goes here.
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Templates -->
+    <!-- Home Page Template -->
+    <script type="text/html" id="home-template">
+        <div class="row">
+            <div class="col-12">
+                <div class="jumbotron bg-light p-4 rounded mb-4">
+                    <h1 class="display-4">Welcome to FoodExpress</h1>
+                    <p class="lead">Restaurant Management & Food Delivery System</p>
+                    <hr class="my-4">
+                    <p>Explore our delicious menu and place your order online for quick delivery.</p>
+                    <button class="btn btn-primary btn-lg" onclick="navigateTo('menu')">Browse Menu</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="text-center mb-4">Featured Items</h2>
+            </div>
+        </div>
+
+        <div class="row" id="featuredItems">
+            <!-- Featured items will be loaded here -->
+            <div class="text-center my-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Login Page Template -->
+    <script type="text/html" id="login-template">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">Login</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger d-none" id="loginPageError"></div>
+                        <form id="loginPageForm">
+                            <div class="mb-3">
+                                <label for="loginUsername" class="form-label">Username</label>
+                                <input type="text" class="form-control" id="loginUsername" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="loginPassword" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="loginPassword" required>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Login</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Dashboard Template -->
+    <script type="text/html" id="dashboard-template">
+        <div class="row mb-4">
+            <div class="col">
+                <h1 class="display-5">Dashboard</h1>
+                <p class="lead">Welcome back, <span id="dashboardUserName">User</span>!</p>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 mb-4">
+            <div class="col">
+                <div class="card h-100 bg-primary text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Orders Today</h5>
+                        <p class="card-text display-6" id="dashboardOrdersCount">0</p>
+                    </div>
+                    <div class="card-footer bg-primary border-top border-light border-opacity-25">
+                        <small>View Details</small>
+                        <i class="float-end fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100 bg-success text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Revenue Today</h5>
+                        <p class="card-text display-6" id="dashboardRevenueToday"><span class="currency-symbol">₹</span>0</p>
+                    </div>
+                    <div class="card-footer bg-success border-top border-light border-opacity-25">
+                        <small>View Details</small>
+                        <i class="float-end fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100 bg-info text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Active Deliveries</h5>
+                        <p class="card-text display-6" id="dashboardDeliveriesCount">0</p>
+                    </div>
+                    <div class="card-footer bg-info border-top border-light border-opacity-25">
+                        <small>View Details</small>
+                        <i class="float-end fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100 bg-warning text-dark">
+                    <div class="card-body">
+                        <h5 class="card-title">Pending Orders</h5>
+                        <p class="card-text display-6" id="dashboardPendingCount">0</p>
+                    </div>
+                    <div class="card-footer bg-warning border-top border-dark border-opacity-25">
+                        <small>View Details</small>
+                        <i class="float-end fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Recent Orders</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Customer</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentOrdersTable">
+                                    <tr>
+                                        <td colspan="4" class="text-center">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <a href="#" onclick="navigateTo('orders')" class="btn btn-sm btn-primary">View All Orders</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Top Selling Items</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Orders</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="topItemsTable">
+                                    <tr>
+                                        <td colspan="4" class="text-center">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <a href="#" onclick="navigateTo('items')" class="btn btn-sm btn-primary">Manage Items</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Menu Page Template -->
+    <script type="text/html" id="menu-template">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2>Our Menu</h2>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="searchMenu" placeholder="Search items...">
+                    <button class="btn btn-outline-secondary" type="button" id="searchMenuBtn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="btn-group category-filters" role="group">
+                    <button type="button" class="btn btn-outline-primary active" data-category="all">All</button>
+                    <!-- Categories will be added dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="menuItems">
+            <!-- Menu items will be loaded here -->
+            <div class="col-12 text-center my-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Items Management Template -->
+    <script type="text/html" id="items-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Menu Items</h2>
+            <button class="btn btn-success" id="addItemBtn">
+                <i class="fas fa-plus me-2"></i>Add New Item
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <select class="form-select" id="itemCategoryFilter">
+                            <option value="">All Categories</option>
+                            <!-- Categories will be added dynamically -->
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchItems" placeholder="Search items...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchItemsBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Discount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="text-center">Loading items...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Item Form Modal -->
+        <div class="modal fade" id="itemFormModal" tabindex="-1" aria-hidden="true">
+          <style>
+          #imageCropperModal .modal-body {
+                max-height: 500px;
+                overflow: auto;
+                text-align: center;
+            }
+
+            #imageToCrop {
+                max-width: 100%;
+                max-height: 450px;
+                display: block;
+                margin: 0 auto;
+                object-fit: contain;
+            }
+
+            .cropper-container{
+              width: 466px !importent;
+            }
+            #imageToCrop {
+                display: block;
+                max-width: 100%;
+                max-height: 450px;
+                object-fit: contain;
+            }
+
+          </style>
+
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="itemFormTitle">Add Item</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="itemForm">
+                            <input type="hidden" id="itemId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="itemName" class="form-label">Item Name</label>
+                                    <input type="text" class="form-control" id="itemName" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="itemCategory" class="form-label">Category</label>
+                                    <input type="text" class="form-control" id="itemCategory" list="categoryList" required>
+                                    <datalist id="categoryList">
+                                        <!-- Categories will be added dynamically -->
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemPrice" class="form-label">Price (<span class="currency-symbol">₹</span>)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemPrice" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemDiscount" class="form-label">Discount (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemDiscount" value="0">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemMinOrder" class="form-label">Min. Online Order (<span class="currency-symbol">₹</span>)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemMinOrder" value="0">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemDeliveryCharge" class="form-label">Delivery Charge (<span class="currency-symbol">₹</span>)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemDeliveryCharge" value="0">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemTax1" class="form-label">Tax 1 (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemTax1" value="0">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="itemTax2" class="form-label">Tax 2 (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="itemTax2" value="0">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="itemDescription" class="form-label">Description</label>
+                                <textarea class="form-control" id="itemDescription" rows="2"></textarea>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label d-block">Image</label>
+                                    <div class="d-flex align-items-center">
+                                      <button type="button" class="btn btn-outline-primary me-3" onclick="document.getElementById('itemImageInput').click()">Add Image</button>
+                                      <img id="itemImagePreview" src="" alt="Preview" class="img-thumbnail" style="width: 90px; height: 90px; object-fit: cover;">
+                                    </div>
+                                    <input type="file" class="d-none" id="itemImageInput" accept="image/*">
+                                    <input type="hidden" id="hiddenImageData" name="imageData">
+                                    <input type="hidden" id="oldImageId" name="oldImageId">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="status" class="form-label">Status</label>
+                                    <select class="form-select" id="status" required>
+                                      <option value="Active" selected>Active</option>
+                                      <option value="Deactive">Deactive</option>
+                                    </select>
+                                </div>
+                            </div>
+
+
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveItemBtn">Save Item</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Cropper Modal -->
+        <div class="modal fade" id="imageCropperModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Crop Image</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <img id="imageToCrop" style="max-width: 100%; max-height: 400px;">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="cropImageBtn">Crop & Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+    </script>
+
+    <!-- Employees Management Template -->
+    <script type="text/html" id="employees-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Employees</h2>
+            <button class="btn btn-success" id="addEmployeeBtn">
+                <i class="fas fa-plus me-2"></i>Add New Employee
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <select class="form-select" id="employeeDepartmentFilter">
+                            <option value="">All Departments</option>
+                            <!-- Departments will be added dynamically -->
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchEmployees" placeholder="Search employees...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchEmployeesBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="employeesTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Salary</th>
+                                <th>Mobile</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="text-center">Loading employees...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+          <style>
+          #imageCropperModal .modal-body {
+                max-height: 500px;
+                overflow: auto;
+                text-align: center;
+            }
+
+            #imageToCrop {
+                max-width: 100%;
+                max-height: 450px;
+                display: block;
+                margin: 0 auto;
+                object-fit: contain;
+            }
+
+            .cropper-container{
+              width: 466px !importent;
+            }
+            #imageToCrop {
+                display: block;
+                max-width: 100%;
+                max-height: 450px;
+                object-fit: contain;
+            }
+
+          </style>
+
+        <!-- Employee Form Modal -->
+        <div class="modal fade" id="employeeFormModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="employeeFormTitle">Add Employee</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="employeeForm">
+                            <input type="hidden" id="employeeId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="employeeName" class="form-label">Employee Name</label>
+                                    <input type="text" class="form-control" id="employeeName" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="employeeDepartment" class="form-label">Department</label>
+                                    <input type="text" class="form-control" id="employeeDepartment" list="departmentList" required>
+                                    <datalist id="departmentList">
+                                        <!-- Departments will be added dynamically -->
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="employeeSalary" class="form-label">Salary (<span class="currency-symbol">₹</span>)</label>
+                                    <input type="number" step="0.01" class="form-control" id="employeeSalary" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="employeeMobile" class="form-label">Mobile Number</label>
+                                    <input type="text" class="form-control" id="employeeMobile" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="employeeIdDetails" class="form-label">ID Details</label>
+                                <textarea class="form-control" id="employeeIdDetails" rows="2"></textarea>
+                            </div>
+                            <!-- <div class="mb-3">
+                                <label for="employeeProfilePic" class="form-label">Profile Picture URL</label>
+                                <input type="text" class="form-control" id="employeeProfilePic">
+                            </div> -->
+
+
+        
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveEmployeeBtn">Save Employee</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+               <!-- Cropper Modal -->
+        <div class="modal fade" id="imageCropperModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Crop Image</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center">
+                        <img id="imageToCrop" style="max-width: 100%; max-height: 400px;">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="cropImageBtn">Crop & Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </script>
+
+
+    <!-- Vehicles Management Template -->
+    <script type="text/html" id="vehicles-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Vehicles</h2>
+            <button class="btn btn-success" id="addVehicleBtn">
+                <i class="fas fa-plus me-2"></i>Add New Vehicle
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control" id="searchVehicles" placeholder="Search vehicles...">
+                    <button class="btn btn-outline-secondary" type="button" id="searchVehiclesBtn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="vehiclesTable">
+                        <thead>
+                            <tr>
+                                <th>Vehicle Name</th>
+                                <th>Vehicle Number</th>
+                                <th>Kilometer Run</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="4" class="text-center">Loading vehicles...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vehicle Form Modal -->
+        <div class="modal fade" id="vehicleFormModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="vehicleFormTitle">Add Vehicle</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="vehicleForm">
+                            <input type="hidden" id="vehicleId">
+                            <div class="mb-3">
+                                <label for="vehicleName" class="form-label">Vehicle Name</label>
+                                <input type="text" class="form-control" id="vehicleName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="vehicleNumber" class="form-label">Vehicle Number</label>
+                                <input type="text" class="form-control" id="vehicleNumber" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="vehicleKm" class="form-label">Kilometer Run</label>
+                                <input type="number" step="0.01" class="form-control" id="vehicleKm" value="0">
+                            </div>
+                            <div class="mb-3">
+                                <label for="vehicleDetails" class="form-label">Additional Details</label>
+                                <textarea class="form-control" id="vehicleDetails" rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveVehicleBtn">Save Vehicle</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Expenses Management Template -->
+    <script type="text/html" id="expenses-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Expenses</h2>
+            <button class="btn btn-success" id="addExpenseBtn">
+                <i class="fas fa-plus me-2"></i>Add New Expense
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <select class="form-select" id="expenseCategoryFilter">
+                            <option value="">All Categories</option>
+                            <!-- Categories will be added dynamically -->
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="month" class="form-control" id="expenseMonthFilter">
+                    </div>
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchExpenses" placeholder="Search expenses...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchExpensesBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="expensesTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="text-center">Loading expenses...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense Form Modal -->
+        <div class="modal fade" id="expenseFormModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="expenseFormTitle">Add Expense</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="expenseForm">
+                            <input type="hidden" id="expenseId">
+                            <div class="mb-3">
+                                <label for="expenseDate" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="expenseDate" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="expenseCategory" class="form-label">Category</label>
+                                <input type="text" class="form-control" id="expenseCategory" list="expenseCategoryList" required>
+                                <datalist id="expenseCategoryList">
+                                    <option value="Material Cost">
+                                    <option value="Room Rent">
+                                    <option value="Electricity Bill">
+                                    <option value="Salary">
+                                    <option value="Maintenance">
+                                    <option value="Miscellaneous">
+                                </datalist>
+                            </div>
+                            <div class="mb-3">
+                                <label for="expenseDescription" class="form-label">Description</label>
+                                <textarea class="form-control" id="expenseDescription" rows="2" required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="expenseAmount" class="form-label">Amount (<span class="currency-symbol">₹</span>)</label>
+                                <input type="number" step="0.01" class="form-control" id="expenseAmount" required>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveExpenseBtn">Save Expense</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Orders Management Template -->
+    <script type="text/html" id="orders-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Orders</h2>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <select class="form-select" id="orderStatusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Out for Delivery">Out for Delivery</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" id="orderDateFilter">
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchOrders" placeholder="Search orders...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchOrdersBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="ordersTable">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="6" class="text-center">Loading orders...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Details Modal -->
+        <div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Order Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Order Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th>Order ID:</th>
+                                        <td id="orderDetailId"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Date:</th>
+                                        <td id="orderDetailDate"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Status:</th>
+                                        <td id="orderDetailStatus"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Payment Method:</th>
+                                        <td id="orderDetailPayment"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Transaction ID:</th>
+                                        <td id="orderDetailTransaction"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Customer Information</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th>Name:</th>
+                                        <td id="orderDetailCustomer"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Mobile:</th>
+                                        <td id="orderDetailMobile"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Email:</th>
+                                        <td id="orderDetailEmail"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Address:</th>
+                                        <td id="orderDetailAddress"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>PIN:</th>
+                                        <td id="orderDetailPin"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6>Order Items</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Price</th>
+                                                <th>Quantity</th>
+                                                <th>Discount</th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="orderDetailItems">
+                                            <tr>
+                                                <td colspan="5" class="text-center">Loading order items...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6" >
+                                <h6>Delivery Information</h6>
+                                <div id="deliveryInfoSection">
+                                    <form id="deliveryInfoForm">
+                                        <div class="mb-2">
+                                            <label for="orderDriver" class="form-label">Driver</label>
+                                            <select class="form-select form-select-sm" id="orderDriver">
+                                                <option value="">Select Driver</option>
+                                                <!-- Drivers will be added dynamically -->
+                                            </select>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="orderVehicle" class="form-label">Vehicle</label>
+                                            <select class="form-select form-select-sm" id="orderVehicle">
+                                                <option value="">Select Vehicle</option>
+                                                <!-- Vehicles will be added dynamically -->
+                                            </select>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="orderKm" class="form-label">Kilometers</label>
+                                            <input type="number" step="0.01" class="form-control form-control-sm" id="orderKm">
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Order Summary</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th>Subtotal:</th>
+                                        <td id="orderDetailSubtotal"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Discount:</th>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" step="0.01" class="form-control form-control-sm" id="orderDetailDiscountEdit">
+                                                <span class="input-group-text"><span class="currency-symbol">₹</span></span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Tax:</th>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" step="0.01" class="form-control form-control-sm" id="orderDetailTaxEdit">
+                                                <span class="input-group-text"><span class="currency-symbol">₹</span></span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Delivery Charge:</th>
+                                        <td id="orderDetailDelivery"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Total:</th>
+                                        <td id="orderDetailTotal" class="fw-bold"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <div class="dropdown me-2">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="changeStatusDropdown" data-bs-toggle="dropdown">
+                                Change Status
+                            </button>
+                            <ul class="dropdown-menu" id="statusDropdownMenu">
+                                <li><a class="dropdown-item" href="#" data-status="Pending">Pending</a></li>
+                                <li><a class="dropdown-item" href="#" data-status="Processing">Processing</a></li>
+                                <li><a class="dropdown-item" href="#" data-status="Out for Delivery">Out for Delivery</a></li>
+                                <li><a class="dropdown-item" href="#" data-status="Delivered">Delivered</a></li>
+                                <li><a class="dropdown-item" href="#" data-status="Cancelled">Cancelled</a></li>
+                            </ul>
+                        </div>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-info" id="generateInvoiceBtn">Generate Invoice</button>
+                        <button type="button" class="btn btn-primary" id="updateOrderBtn">Update Order</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Invoices Management Template -->
+    <script type="text/html" id="invoices-template">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Manage Invoices</h2>
+            <button class="btn btn-success" id="createInvoiceBtn">
+                <i class="fas fa-plus me-2"></i>Create New Invoice
+            </button>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" id="invoiceDateFilter">
+                    </div>
+                    <div class="col-md-9">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchInvoices" placeholder="Search invoices...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchInvoicesBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="invoicesTable">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Order ID</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="6" class="text-center">Loading invoices...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Form Modal -->
+        <div class="modal fade" id="invoiceFormModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="invoiceFormTitle">Create Invoice</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="invoiceForm">
+                            <input type="hidden" id="invoiceId">
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="invoiceType" class="form-label">Invoice Type</label>
+                                    <select class="form-select" id="invoiceType" required>
+                                        <option value="regular">Regular Sale</option>
+                                        <option value="online">Online Order</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <div id="orderSelectionContainer" class="d-none">
+                                        <label for="invoiceOrderId" class="form-label">Select Order</label>
+                                        <select class="form-select" id="invoiceOrderId">
+                                            <option value="">Select an order</option>
+                                            <!-- Orders will be added dynamically -->
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label for="invoiceCustomerName" class="form-label">Customer Name</label>
+                                    <input type="text" class="form-control" id="invoiceCustomerName" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="invoiceCustomerMobile" class="form-label">Mobile Number</label>
+                                    <input type="text" class="form-control" id="invoiceCustomerMobile" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="invoiceCustomerEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="invoiceCustomerEmail">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label for="invoiceCustomerAddress" class="form-label">Address</label>
+                                    <textarea class="form-control" id="invoiceCustomerAddress" rows="2"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="invoiceCustomerPin" class="form-label">PIN Code</label>
+                                    <input type="text" class="form-control" id="invoiceCustomerPin">
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <h6>Invoice Items</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm" id="invoiceItemsTable">
+                                            <thead>
+                                                <tr>
+                                                    <th>Item</th>
+                                                    <th>Price</th>
+                                                    <th>Quantity</th>
+                                                    <th>Discount (%)</th>
+                                                    <th>Total</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="invoiceItemsList">
+                                                <!-- Invoice items will be added here -->
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <td colspan="6">
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" id="addInvoiceItemBtn">
+                                                            <i class="fas fa-plus me-1"></i>Add Item
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6 ">
+                                   <div class="d-none" id="deliveryInfoContainer">
+                                    <h6>Delivery Information</h6>
+
+                                    <div class="mb-2">
+                                        <label for="invoiceDriver" class="form-label">Driver</label>
+                                        <select class="form-select" id="invoiceDriver">
+                                            <option value="">Select Driver</option>
+                                            <!-- Drivers will be added dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="invoiceVehicle" class="form-label">Vehicle</label>
+                                        <select class="form-select" id="invoiceVehicle">
+                                            <option value="">Select Vehicle</option>
+                                            <!-- Vehicles will be added dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="invoiceKm" class="form-label">Kilometers</label>
+                                        <input type="number" step="0.01" class="form-control" id="invoiceKm">
+                                    </div>
+                                   </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Invoice Summary</h6>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <th>Subtotal:</th>
+                                            <td id="invoiceSubtotal"><span class="currency-symbol">₹</span>0.00</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Discount:</th>
+                                            <td>
+                                                <div class="input-group">
+                                                    <input type="number" step="0.01" class="form-control" id="invoiceDiscount" value="0">
+                                                    <span class="input-group-text"><span class="currency-symbol">₹</span></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Tax:</th>
+                                            <td>
+                                                <div class="input-group">
+                                                    <input type="number" step="0.01" class="form-control" id="invoiceTax" value="0">
+                                                    <span class="input-group-text"><span class="currency-symbol">₹</span></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Delivery Charge:</th>
+                                            <td>
+                                                <div class="input-group">
+                                                    <input type="number" step="0.01" class="form-control" id="invoiceDeliveryCharge" value="0">
+                                                    <span class="input-group-text"><span class="currency-symbol">₹</span></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Total:</th>
+                                            <td id="invoiceTotal" class="fw-bold"><span class="currency-symbol">₹</span>0.00</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label for="invoicePaymentMethod" class="form-label">Payment Method</label>
+                                    <select class="form-select" id="invoicePaymentMethod" required>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Credit Card">Credit Card</option>
+                                        <option value="Debit Card">Debit Card</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="invoiceTransactionId" class="form-label">Transaction ID</label>
+                                    <input type="text" class="form-control" id="invoiceTransactionId">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="invoiceStatus" class="form-label">Status</label>
+                                    <select class="form-select" id="invoiceStatus" required>
+                                        <option value="Paid">Paid</option>
+                                        <option value="Pending">Pending</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-success" id="previewInvoiceBtn">Preview Invoice</button>
+                        <button type="button" class="btn btn-primary" id="saveInvoiceBtn">Save Invoice</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Add Item Modal -->
+        <div class="modal fade" id="invoiceItemModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add Item to Invoice</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="invoiceItemForm">
+                            <div class="mb-3">
+                                <label for="invoiceItemSelect" class="form-label">Select Item</label>
+                                <select class="form-select" id="invoiceItemSelect" required>
+                                    <option value="">Select an item</option>
+                                    <!-- Items will be added dynamically -->
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="invoiceItemPrice" class="form-label">Price (<span class="currency-symbol">₹</span>)</label>
+                                <input type="number" step="0.01" class="form-control" id="invoiceItemPrice" readonly>
+                            </div>
+                            <div class="mb-3">
+                                <label for="invoiceItemQuantity" class="form-label">Quantity</label>
+                                <input type="number" min="1" step="1" class="form-control" id="invoiceItemQuantity" value="1" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="invoiceItemDiscount" class="form-label">Discount (%)</label>
+                                <input type="number" min="0" max="100" step="0.01" class="form-control" id="invoiceItemDiscount" value="0">
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="addItemToInvoiceBtn">Add Item</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Preview Modal -->
+        <div class="modal fade" id="invoicePreviewModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Invoice Preview</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="invoicePreviewContent">
+                        <!-- Invoice preview will be shown here -->
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" id="printInvoiceBtn">
+                            <i class="fas fa-print me-1"></i>Print
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Cart Template -->
+    <script type="text/html" id="cart-template">
+
+        <style>
+      /* Mobile adjustments */
+      @media (max-width: 576px) {
+          .cart-item h6 {
+              font-size: 0.9rem;
+          }
+          .cart-item .text-muted {
+              font-size: 0.8rem;
+          }
+          .cart-item-image {
+              max-height: 60px;
+              object-fit: contain;
+          }
+          .input-group-sm input {
+              font-size: 0.85rem;
+          }
+          .btn {
+              padding: 0.25rem 0.4rem;
+          }
+      }
+      </style>
+      
+        <div class="row">
+            <div class="col-12">
+                <h2>Your Cart</h2>
+                <hr>
+            </div>
+        </div>
+
+        <div class="row" id="cartContent">
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Cart Items</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="emptyCartMessage" class="text-center py-5 d-none">
+                            <i class="fas fa-shopping-cart fa-3x mb-3 text-muted"></i>
+                            <h5>Your cart is empty</h5>
+                            <p>Add some items to get started</p>
+                            <a href="#" onclick="navigateTo('menu')" class="btn btn-primary">Browse Menu</a>
+                        </div>
+                        <div id="cartItemsContainer">
+                            <!-- Cart items will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span id="cartSubtotal"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tax:</span>
+                            <span id="cartTax"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery Charge:</span>
+                            <span id="cartDelivery"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="fw-bold">Total:</span>
+                            <span class="fw-bold" id="cartTotal"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" id="checkoutBtn">Proceed to Checkout</button>
+                            <button class="btn btn-outline-secondary" onclick="navigateTo('menu')">Continue Shopping</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Checkout Template -->
+    <script type="text/html" id="checkout-template">
+        <div class="row">
+            <div class="col-12">
+                <h2>Checkout</h2>
+                <hr>
+            </div>
+        </div>
+
+        <div class="row" id="checkoutContent">
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Delivery Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="checkoutForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="checkoutName" class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" id="checkoutName" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="checkoutMobile" class="form-label">Mobile Number</label>
+                                    <input type="text" class="form-control" id="checkoutMobile" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="checkoutEmail" class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="checkoutEmail" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="checkoutAddress" class="form-label">Delivery Address</label>
+                                <textarea class="form-control" id="checkoutAddress" rows="3" required></textarea>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="checkoutPin" class="form-label">PIN Code</label>
+                                    <select class="form-control" id="checkoutPin" required>
+                                        <option value="">Select a PIN code</option>
+                                        <!-- Options will be dynamically populated -->
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="checkoutCity" class="form-label">City</label>
+                                    <input type="text" class="form-control" id="checkoutCity" required>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Payment Method</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentCod" value="Cash on Delivery" checked>
+                            <label class="form-check-label" for="paymentCod">
+                                Cash on Delivery
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentOnline" value="Online Payment">
+                            <label class="form-check-label" for="paymentOnline">
+                                Online Payment (Credit/Debit Card, UPI, Net Banking)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="checkoutItems">
+                            <!-- Checkout items summary will be added here -->
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span id="checkoutSubtotal"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tax:</span>
+                            <span id="checkoutTax"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery Charge:</span>
+                            <span id="checkoutDelivery"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="fw-bold">Total:</span>
+                            <span class="fw-bold" id="checkoutTotal"><span class="currency-symbol">₹</span>0.00</span>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" id="placeOrderBtn">Place Order</button>
+                            <button class="btn btn-outline-secondary" onclick="navigateTo('cart')">Back to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Order Confirmation Template -->
+    <script type="text/html" id="order-confirmation-template">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-check-circle text-success fa-5x mb-3"></i>
+                        <h2>Thank You for Your Order!</h2>
+                        <p class="lead mb-4">Your order has been placed successfully.</p>
+                        <div class="mb-4">
+                            <p class="mb-1">Order ID: <span id="confirmationOrderId" class="fw-bold"></span></p>
+                            <p class="mb-1">Amount: <span id="confirmationAmount" class="fw-bold"></span></p>
+                            <p class="mb-3">Order Date: <span id="confirmationDate" class="fw-bold"></span></p>
+                            <p>A confirmation email has been sent to your email address.</p>
+                        </div>
+                        <div>
+                            <a href="#" onclick="navigateTo('home')" class="btn btn-primary me-2">Back to Home</a>
+                            <a href="#" onclick="navigateTo('menu')" class="btn btn-outline-secondary">Continue Shopping</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- Payment Gateway Template -->
+    <script type="text/html" id="payment-gateway-template">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">Payment Gateway</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            This is a simulated payment gateway for demonstration purposes.
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5>Order Summary</h5>
+                                <p class="mb-1">Order Total: <span id="paymentAmount" class="fw-bold"></span></p>
+                                <p class="mb-0">Restaurant: FoodExpress</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>Payment Method</h5>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paymentOption" id="paymentCard" checked>
+                                    <label class="form-check-label" for="paymentCard">
+                                        Credit/Debit Card
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paymentOption" id="paymentUpi">
+                                    <label class="form-check-label" for="paymentUpi">
+                                        UPI
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paymentOption" id="paymentNetbanking">
+                                    <label class="form-check-label" for="paymentNetbanking">
+                                        Net Banking
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="cardPaymentForm">
+                            <form id="demoPaymentForm">
+                                <div class="mb-3">
+                                    <label for="cardNumber" class="form-label">Card Number</label>
+                                    <input type="text" class="form-control" id="cardNumber" placeholder="1234 5678 9012 3456" required>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="cardExpiry" class="form-label">Expiry Date</label>
+                                        <input type="text" class="form-control" id="cardExpiry" placeholder="MM/YY" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="cardCvv" class="form-label">CVV</label>
+                                        <input type="text" class="form-control" id="cardCvv" placeholder="123" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cardName" class="form-label">Name on Card</label>
+                                    <input type="text" class="form-control" id="cardName" placeholder="John Doe" required>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button class="btn btn-primary btn-lg" id="simulatePaymentBtn">Pay Now</button>
+                            <button class="btn btn-outline-secondary" id="cancelPaymentBtn">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
+    <!-- JavaScript Dependencies -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+    <!-- Custom JavaScript -->
+    <?!= include('app'); ?>
+        <?!= include('auth'); ?>
+
+    <?!= include('items'); ?>
+    <?!= include('employees'); ?>
+    <?!= include('vehicles'); ?>
+    <?!= include('expenses'); ?>
+    <?!= include('orders'); ?>
+    <?!= include('invoices'); ?>
+    <?!= include('customer'); ?>
+    <?!= include('cart'); ?>
+
+
+</body>
+</html>
